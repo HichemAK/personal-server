@@ -7,6 +7,9 @@ cd "$SCRIPT_DIR"
 
 # Load configuration
 source ~/scripts/.install
+source ./commons/lib.sh
+
+mark_started omv
 
 # Install packages
 sudo apt-get update
@@ -21,3 +24,10 @@ echo ""
 
 # Setup openmediavault
 ./setup-omv/install-omv.sh
+
+# install-omv.sh carries on after a failed command, so look at the result.
+dpkg -s openmediavault >/dev/null 2>&1 \
+    || die "the openmediavault package is not installed: the install did not finish. Run setup again."
+
+# From here on, "install" treats OpenMediaVault as installed.
+mark_installed omv

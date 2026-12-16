@@ -5,6 +5,7 @@ set -euo pipefail
 
 source ~/scripts/.install
 source ~/scripts/.backup
+source ~/scripts/commons/lib.sh
 
 if [ -z "${MC_BACKUP_MOUNT:-}" ]; then
     echo "Error: MC_BACKUP_MOUNT is not set in .backup"
@@ -12,12 +13,14 @@ if [ -z "${MC_BACKUP_MOUNT:-}" ]; then
 fi
 
 N="${MC_BACKUP_MOUNT}"
-eval "MOUNT_POINT=\"\${MOUNT_${N}_POINT:-}\""
+MOUNT_POINT="$(mount_var "$N" POINT)"
 
 if [ -z "${MOUNT_POINT:-}" ]; then
     echo "Error: MOUNT_${N}_POINT is not set in .install"
     exit 1
 fi
+
+require_backup_drive "$N" "$MOUNT_POINT"
 
 MAILCOW_BACKUP_LOCATION="${MOUNT_POINT}/${MC_BACKUP_SUBDIR:-backups/mailcow}"
 

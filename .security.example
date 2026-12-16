@@ -25,6 +25,64 @@
 AUTO_UPGRADES=yes
 UPGRADE_PERIOD=1            # days between unattended upgrade runs
 
+# UPGRADE_ORIGINS : Which package sources the nightly upgrade may touch:
+#                   known  – the distribution's own packages and security fixes,
+#                            plus the two repositories this tool adds (Docker's
+#                            and nginx.org's) [default]. Their security fixes
+#                            arrive no other way.
+#                   distro – the distribution only. Docker and Nginx are then
+#                            raised only when setup runs (AUTO_UPGRADES=yes) or
+#                            by hand. Choose this if a Docker upgrade restarting
+#                            the containers at night is unwelcome.
+#                   all    – every source configured on the server, whatever
+#                            it is.
+#
+# AUTO_REBOOT      : yes – restart the server at AUTO_REBOOT_TIME when an upgrade
+#                          needs it (a kernel fix does nothing until then).
+#                    no  – never restart on its own; you restart it yourself.
+# AUTO_REBOOT_TIME : time of day for that restart, server time (HH:MM).
+
+UPGRADE_ORIGINS=known
+AUTO_REBOOT=yes
+AUTO_REBOOT_TIME=04:30
+
+# =============================================================================
+# [SSH]
+#
+# SSH_PASSWORD_LOGIN : no  – keys only [default]. Applied only after a key login
+#                            for root has been seen, so it cannot lock you out.
+#                      yes – passwords are accepted as well.
+#                    Cockpit works with either value: it is reached through the
+#                    SSH tunnel and checks the password itself.
+#
+# Earlier versions of this tool switched password logins ON. On a server set up
+# by one of them, "no" (also when this line is missing) switches them off at the
+# next setup, for every account: anything that still signs in over SSH or SFTP
+# with a password stops working. Set "yes" first if you rely on that.
+# =============================================================================
+
+SSH_PASSWORD_LOGIN=no
+
+# =============================================================================
+# [Open ports]
+#
+# ALLOWED_PUBLIC_PORTS : Space-separated TCP ports that may listen on a public
+#                        address. Every setup run ends by listing what really
+#                        listens and fails when something else does.
+#                        Added automatically: sshd's own port, Mailcow's mail
+#                        ports when Mailcow is installed, Nextcloud Talk's port.
+#
+# Ports published by Docker containers on all addresses are included. Anything
+# bound to an address other than 127.0.0.1 counts as public, private networks
+# included. UDP ports are listed but do not make the run fail.
+#
+# This check finds a service that forgot to bind to 127.0.0.1. It does not
+# replace a firewall: use the one your provider offers, outside the machine,
+# and allow only these ports there.
+# =============================================================================
+
+ALLOWED_PUBLIC_PORTS="22 80 443"
+
 # =============================================================================
 # [Fail2Ban]
 #
@@ -36,8 +94,15 @@ UPGRADE_PERIOD=1            # days between unattended upgrade runs
 # FINDTIME      : Time window in seconds in which MAXRETRY must occur (default: 600).
 # MAXRETRY      : Number of failures before a ban is triggered (default: 3).
 #
-# Any IP banned twice across any jail is permanently banned on all ports
+# Any IP banned twice across any jail within RECIDIVE_FINDTIME seconds
+# (default: 604800 = one week) is permanently banned on all ports, SSH included
 # (recidive jail). Per-service jails inherit BANTIME / FINDTIME / MAXRETRY.
+#
+# That permanent ban never fired in earlier versions; it does now. PUT YOUR OWN
+# ADDRESSES IN IGNORE_IPS: two rounds of mistyped passwords from home would
+# otherwise lock your home address out of the server for good. To lift a ban:
+#   fail2ban-client set recidive unbanip <address>
+# (from another address, or from your provider's console).
 #
 # Per-service jails (set to "yes" to enable):
 # VAULTWARDEN_JAIL
@@ -51,6 +116,7 @@ IGNORE_IPS=""           # e.g. "1.2.3.4 2001:db8::1"
 BANTIME=3600            # 1 hour
 FINDTIME=600            # 10 minutes
 MAXRETRY=3
+RECIDIVE_FINDTIME=604800   # one week
 VAULTWARDEN_JAIL=yes
 CHHOTO_JAIL=yes
 NEXTCLOUD_JAIL=yes

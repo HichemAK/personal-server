@@ -18,6 +18,10 @@ failregex = ^<ADDR> -.*"POST /api/login HTTP[^"]*" 401
 ignoreregex =
 EOF
 
+# fail2ban refuses to load a jail whose log file does not exist. Nginx creates
+# this file at its next reload; make sure it is there before fail2ban looks.
+touch /var/log/nginx/chhoto-access.log
+
 cat > /etc/fail2ban/jail.d/chhoto.local <<'EOF'
 [chhoto]
 enabled  = true

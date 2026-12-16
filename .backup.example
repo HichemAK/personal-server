@@ -1,4 +1,26 @@
 # =============================================================================
+# [All backups]
+#
+# BACKUP_ALLOW_UNMOUNTED : The backup scripts that write to a mounted drive
+#                          (Mailcow, Chhoto URL) stop when that drive is not
+#                          mounted, so that a backup is never written to the
+#                          server's own disk by mistake. Set to "yes" only if
+#                          the "mount point" is a local folder on purpose.
+#                          (A slot whose MOUNT_N_TYPE is "none" is taken as
+#                          such a folder and is not checked.)
+#
+# *_BACKUP_CHECKIN_URL   : Optional, one per service. A URL fetched after each
+#                          successful backup. Create one check per service at a
+#                          monitor such as https://healthchecks.io: it alerts
+#                          you when the check-ins stop, whatever the reason
+#                          (failed backup, full disk, server switched off).
+#                          Leave empty to skip. The result of each service's
+#                          last backup is also printed at the end of ./setup.sh.
+# =============================================================================
+
+BACKUP_ALLOW_UNMOUNTED=no
+
+# =============================================================================
 # [VaultWarden]
 #
 # -- Backup sidecar (ttionya/vaultwarden-backup) --
@@ -10,8 +32,15 @@
 # VW_BACKUP_RCLONE_DIR   : path on the remote where backup archives are stored
 # VW_BACKUP_CRON         : cron schedule for automatic backups
 # VW_BACKUP_ZIP_PASSWORD : password used to encrypt backup archives  ← REQUIRED
+#                          when VW_BACKUP_MOUNT is set. Without it the archives
+#                          cannot be opened: keep a copy outside this server.
+#                          Changing it later is fine: the next ./setup.sh hands
+#                          the new one to the backup container. Archives made
+#                          before the change still need the old one (restore.sh
+#                          asks for it), so keep that too.
 # VW_BACKUP_KEEP_DAYS    : number of days to retain backups (0 = keep all)
 # VW_BACKUP_TZ           : timezone for backup timestamps
+# VW_BACKUP_CHECKIN_URL  : see [All backups]
 #
 # -- Restore (restore.sh) --
 # VW_RESTORE_BACKUP_FILE : "latest" — pull the most recent archive from the
@@ -23,9 +52,10 @@
 VW_BACKUP_MOUNT=               # mount index  (empty → backup disabled)
 VW_BACKUP_RCLONE_DIR=backups/vaultwarden
 VW_BACKUP_CRON="0 2 * * *"       # daily at 02:00
-VW_BACKUP_ZIP_PASSWORD="TSw4Twg0Wk6EF0suSo19apJPk3M3mBQe"        # encryption password for archives  ← fill in
+VW_BACKUP_ZIP_PASSWORD=          # choose your own: openssl rand -base64 32
 VW_BACKUP_KEEP_DAYS=30
 VW_BACKUP_TZ=Europe/Paris
+VW_BACKUP_CHECKIN_URL=
 
 # =============================================================================
 # [Mailcow]
@@ -35,6 +65,10 @@ VW_BACKUP_TZ=Europe/Paris
 # MC_BACKUP_SUBDIR   : subdirectory within the mount for mailcow backups
 # MC_BACKUP_CRON     : cron schedule for automatic backups
 # MC_BACKUP_KEEP_DAYS: days to retain backups (passed to --delete-days)
+# MC_BACKUP_CHECKIN_URL : see [All backups]
+#
+# Mailcow's archives are written by its own helper script and are NOT
+# encrypted by this tool: whoever can read the storage can read the mail.
 #
 # MC_RESTORE_BACKUP_DATE : "latest" or a specific name (mailcow_YYYYMMDD_HH)
 # MC_RESTORE_FORCE       : skip confirmation prompt (true | false)
@@ -44,6 +78,7 @@ MC_BACKUP_MOUNT=               # mount index (empty → backup disabled)
 MC_BACKUP_SUBDIR=backups/mailcow
 MC_BACKUP_CRON="0 3 * * *"   # Every 03:00
 MC_BACKUP_KEEP_DAYS=10
+MC_BACKUP_CHECKIN_URL=
 
 # =============================================================================
 # [Nextcloud]
@@ -63,9 +98,17 @@ NC_BORG_RETENTION_POLICY="--keep-within=7d --keep-weekly=4 --keep-monthly=6"
 # CU_BACKUP_SUBDIR   : path within the mount for SQLite dumps
 # CU_BACKUP_CRON     : cron schedule for automatic backups
 # CU_BACKUP_KEEP_DAYS: days to retain backup files
+# CU_BACKUP_PASSWORD : password used to encrypt the database dumps. Keep a copy
+#                      outside this server. If left empty, the service's own
+#                      sign-in password is used instead (the old behaviour):
+#                      each dump then needs the sign-in password of the day it
+#                      was made.
+# CU_BACKUP_CHECKIN_URL : see [All backups]
 # =============================================================================
 
 CU_BACKUP_MOUNT=
 CU_BACKUP_SUBDIR=backups/chhoto
 CU_BACKUP_CRON="10 1 * * *"    # daily at 01:10
 CU_BACKUP_KEEP_DAYS=10
+CU_BACKUP_PASSWORD=            # choose your own: openssl rand -base64 32
+CU_BACKUP_CHECKIN_URL=
