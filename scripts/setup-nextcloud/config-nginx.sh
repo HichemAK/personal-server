@@ -9,7 +9,7 @@ sudo rm -f /etc/nginx/conf.d/nextcloud.conf
 
 # Use NEXTCLOUD_FQDN from .install (already sourced by setup.sh)
 NC_FQDN="${NEXTCLOUD_FQDN}"
-sudo certbot certonly -d ${NC_FQDN} --nginx --non-interactive --agree-tos --keep-until-expiring
+issue_certificate "${NC_FQDN}"
 
 
 curl -L https://ssl-config.mozilla.org/ffdhe2048.txt -o /etc/dhparam

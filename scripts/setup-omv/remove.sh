@@ -3,6 +3,9 @@
 set -euo pipefail
 
 source ~/scripts/.install
+source ~/scripts/commons/lib.sh
+
+unmark_installed omv
 
 if ! dpkg -l openmediavault &>/dev/null 2>&1; then
     echo "OpenMediaVault does not appear to be installed. Nothing to remove."

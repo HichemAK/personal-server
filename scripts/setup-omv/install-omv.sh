@@ -63,4 +63,6 @@ trap ':' INT
 sleep infinity &
 wait $!
 
-./allow-connections.sh
+# This script is started from ~/scripts, not from this folder: "./" would look
+# in the wrong place and ports 80 and 443 would stay closed.
+"$(dirname "${BASH_SOURCE[0]}")/allow-connections.sh"
