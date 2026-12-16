@@ -14,6 +14,11 @@
 # IPv4 address of the remote VM to provision (IPv6 untested)
 SERVER_IP=
 
+# Address given to Let's Encrypt when the certificates are requested. It is
+# only used to warn you about a certificate that is about to expire.
+# If left empty, certificates are requested without a contact address.
+ACME_EMAIL=
+
 
 # =============================================================================
 # [Mounts]
@@ -31,11 +36,21 @@ SERVER_IP=
 # MOUNT_N_PASS    : Password for authentication
 # MOUNT_N_PORT    : [SFTP only, optional] Port to use. Defaults to 22.
 #                   Hetzner Storage Boxes use port 23 — set explicitly.
-# MOUNT_N_COPY_SSH_KEY : [SFTP only, optional] Set to "true" to copy the server's
-#                        SSH public key to the remote, enabling passwordless SSH access
-#                        (e.g. for rclone via ssh://user@host:port/path).
+# MOUNT_N_REMOTE_PATH : [SFTP only, optional] Folder on the storage to mount.
+#                       Defaults to /home (what a Hetzner Storage Box expects).
+# MOUNT_N_SHARE   : [SMB only, optional] Name of the share. Defaults to "backup".
+# MOUNT_N_COPY_SSH_KEY : [SFTP only, optional] Defaults to "true": the server's SSH
+#                        public key is registered on the storage and the drive is
+#                        mounted with it. That is what lets the drive come back by
+#                        itself after a reboot (a password cannot be typed at boot).
 #                        An ed25519 keypair is generated at /root/.ssh/id_ed25519 if
 #                        one does not already exist. Requires sshpass (auto-installed).
+#                        Set to "false" to mount with the password only: the drive
+#                        then has to be mounted again by hand after each reboot.
+#
+# The first time the server connects to an SFTP storage it remembers the
+# storage's key and prints its fingerprint. Compare it once with the one your
+# provider publishes; a different key on a later connection is refused.
 #
 # Example (Hetzner Storage Box over SFTP):
 #   MOUNT_1_TYPE=sftp
@@ -61,14 +76,25 @@ SERVER_IP=
 # Unofficial Bitwarden-compatible server. Self-hostable password manager with
 # a full-featured web vault, browser extensions, and mobile app support.
 #
-# ACTION_VAULTWARDEN    : install   – install the service; no-op if already installed
-#                         uninstall – uninstall the service; no-op if not installed
-#                         reinstall – uninstall then install (install if not present)
+# ACTION_VAULTWARDEN    : install   – install the service; no-op if already installed.
+#                                     An install that stopped halfway is finished.
 #                         (empty)   – skip this service entirely
+#
+#                         Removing a service is not a setting, because it would be
+#                         carried out again by every later run. It is a command:
+#                             ./setup.sh uninstall vaultwarden
+#                             ./setup.sh reinstall vaultwarden
+#                         Both delete the service's data and ask you to confirm.
+#
+# VAULTWARDEN_ADMIN_ALLOW_IPS : optional, space-separated IP addresses or ranges
+#                         (e.g. "203.0.113.7 2001:db8::/48"). When set, the /admin
+#                         page answers these addresses only. Empty: everyone can
+#                         reach the page (it still asks for the admin token).
 # =============================================================================
 
 ACTION_VAULTWARDEN=
 VAULTWARDEN_FQDN=         # fully qualified domain, e.g. vw.yourdomain.com
+VAULTWARDEN_ADMIN_ALLOW_IPS=
 
 
 # =============================================================================
@@ -77,7 +103,7 @@ VAULTWARDEN_FQDN=         # fully qualified domain, e.g. vw.yourdomain.com
 # Full-featured mail server suite (Postfix, Dovecot, Rspamd, SOGo, and more)
 # packaged as Docker Compose. Handles SMTP, IMAP, spam filtering, and webmail.
 #
-# ACTION_MAILCOW   : install | uninstall | reinstall | (empty to skip)
+# ACTION_MAILCOW   : install | (empty to skip)      — to remove: ./setup.sh uninstall mailcow
 # =============================================================================
 
 ACTION_MAILCOW=
@@ -91,7 +117,7 @@ MAILCOW_TZ=              # timezone passed to generate_config.sh, e.g. Europe/Be
 # Self-hosted cloud storage and collaboration platform (files, calendar,
 # contacts, office). Deployed via the official All-in-One Docker image.
 #
-# ACTION_NEXTCLOUD   : install | uninstall | reinstall | (empty to skip)
+# ACTION_NEXTCLOUD   : install | (empty to skip)    — to remove: ./setup.sh uninstall nextcloud
 # NEXTCLOUD_EXTERNAL_MOUNTS: space-separated list of mount slot numbers
 # (the N in MOUNT_N_USER) to register as Nextcloud external storage.
 # Each listed mount is added to Nextcloud's Files UI as a remote drive.
@@ -113,7 +139,7 @@ NEXTCLOUD_EXTERNAL_MOUNTS=
 # Minimal self-hosted URL shortener written in Rust. Single container,
 # SQLite database, password-protected web UI and API.
 #
-# ACTION_CHHOTO      : install | uninstall | reinstall | (empty to skip)
+# ACTION_CHHOTO      : install | (empty to skip)    — to remove: ./setup.sh uninstall chhoto
 # CHHOTO_FQDN        : short-link domain, e.g. s.yourdomain.com
 # CHHOTO_SLUG_STYLE  : "Pair" (adjective-name) or "UID" (random string)
 # =============================================================================
@@ -129,7 +155,12 @@ CHHOTO_SLUG_STYLE=Pair
 # NAS (Network Attached Storage) operating system based on Debian. Provides
 # a web UI to manage disks, shares (SMB/NFS/SFTP), and plugins.
 #
-# ACTION_OMV : install | uninstall | reinstall | (empty to skip)
+# UNTESTED - NOT RECOMMENDED, and not on the menu for that reason.
+# Its setup switches on a firewall that allows SSH only until its last step:
+# on a server that runs the services above, their websites go dark meanwhile.
+# Use it on a machine of its own, by uncommenting the line below.
+#
+# ACTION_OMV : install | (empty to skip)            — to remove: ./setup.sh uninstall omv
 # =============================================================================
 
-ACTION_OMV= # (UNTESTED - NOT RECOMMENDED)
+# ACTION_OMV=
